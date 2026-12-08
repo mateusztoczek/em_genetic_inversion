@@ -3,7 +3,7 @@ import streamlit as st
 from src.core.encoding.binary import calc_bit_len
 from src.ui.engine_mapping import selected_count, to_ga_config
 from src.ui.constants import (
-    FUNCTIONS, DEFAULT_FUNCTION_CONFIG, CEC_DIMS, SELECTION_METHODS, REPRESENTATION, CROSSOVER_METHODS_BINARY, CROSSOVER_METHODS_REAL,
+    FUNCTIONS, DEFAULT_FUNCTION_CONFIG, CEC_DIMS, SELECTION_METHODS, REPRESENTATION, ENGINE, CROSSOVER_METHODS_BINARY, CROSSOVER_METHODS_REAL,
     MUTATION_METHODS_BINARY, MUTATION_METHODS_NONBINARY, CHROMOSOME_MODES,
 )
 
@@ -118,8 +118,10 @@ def render_function_section(cfg: dict):
     seed("w_range_max", float(f["scope"][1]))
     seed("w_decimal_places", f["decimal_places"])
     seed("w_chromosome_mode", cfg.get("chromosome_mode","separate"))
+    seed("w_engine", cfg.get("engine","classic"))
     seed("w_representation", cfg.get("representation","binary"))
 
+    # engine= st.selectbox("Silnik algorytmu",list(ENGINE),format_func=ENGINE.get,key="w_engine")
     representation = st.selectbox("Reprezentacja chromosomu",list(REPRESENTATION),format_func=REPRESENTATION.get,key="w_representation")
 
     if representation == "binary":

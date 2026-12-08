@@ -57,6 +57,11 @@ CROSSOVER_METHODS_REAL= {
     "average": "Uśredniające"
 }
 
+ENGINE={
+    "classic": "Klasyczny",
+    "pygad": "PyGAD"
+}
+
 REPRESENTATION={
     "binary": "Reprezentacja binarna",
     "real": "Reprezentacja rzeczywista"
@@ -100,6 +105,7 @@ DEFAULT_CONFIG= {
         "probability": 0.8,
         "uniform_swap": 0.5,
     },
+    "engine": "classic",
     "representation": "binary",
     "chromosome_mode": "separate",
     "mutation": {"method": "one_point", "probability": 0.2, "sigma":1.0},

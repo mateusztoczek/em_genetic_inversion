@@ -5,8 +5,9 @@ from datetime import datetime
 from dataclasses import dataclass
 from time import perf_counter
 from pathlib import Path
-from .engine import GAConfig, GASimulation
+from .config import GAConfig
 from .ga_structure import GAIndividual, BinaryIndividual 
+from .runner import create_simulation, Simulation
 
 DEFAULT_DB_PATH= Path(__file__).resolve().parents[2]/"results"/"ga_results.db"
 
@@ -34,6 +35,7 @@ CREATE TABLE IF NOT EXISTS runs(
     selection_count INTEGER,
     tournament_size INTEGER,
     elitism_rate REAL,
+    engine TEXT NOT NULL DEFAULT 'classic',
     representation TEXT NOT NULL DEFAULT 'binary',
     chromosome_mode TEXT NOT NULL,
     crossover_method TEXT NOT NULL,
@@ -91,7 +93,7 @@ WHERE finished_at IS NOT NULL
 GROUP BY config_json;
 """
 
-LATE_RUN_COLUMNS= {"compute_time_s": "REAL", "best_fitness": "REAL", "best_epoch": "INTEGER", "best_x": "TEXT", "representation": "TEXT NOT NULL DEFAULT 'binary'"}
+LATE_RUN_COLUMNS= {"compute_time_s": "REAL", "best_fitness": "REAL", "best_epoch": "INTEGER", "best_x": "TEXT", "engine":"TEXT NOT NULL DEFAULT 'classic'","representation": "TEXT NOT NULL DEFAULT 'binary'"}
 
 
 def _now() -> str:
@@ -120,7 +122,7 @@ class SQLiteRecorder:
         for name, sql_type in LATE_RUN_COLUMNS.items():
             if name not in existing: self.conn.execute(f"ALTER TABLE runs ADD COLUMN {name} {sql_type}")
 
-    def start_run(self, sim: GASimulation) -> int:
+    def start_run(self, sim: Simulation) -> int:
         cfg= sim.config
         cur= self.conn.execute(
             """INSERT INTO runs(started_at, function, goal, dimensions, scope_min, scope_max, precision, population, epochs,
@@ -137,7 +139,7 @@ class SQLiteRecorder:
         self.log_epoch(sim)
         return self.run_id
 
-    def log_epoch(self, sim: GASimulation):
+    def log_epoch(self, sim: Simulation):
         if self.run_id is None: raise RuntimeError("start_run must be called before log_epoch.")
         start= perf_counter()
         stats= sim.history[-1]
@@ -152,7 +154,7 @@ class SQLiteRecorder:
             )
         self.write_time+= perf_counter()-start
 
-    def finish_run(self, sim: GASimulation, compute_time: float):
+    def finish_run(self, sim: Simulation, compute_time: float):
         best= best_epoch(sim)
         self.conn.execute(
             "UPDATE runs SET finished_at=?, compute_time_s=?, best_fitness=?, best_epoch=?, best_x=? WHERE run_id=?",
@@ -164,14 +166,14 @@ class SQLiteRecorder:
         self.conn.close()
 
 
-def best_epoch(sim: GASimulation):
+def best_epoch(sim: Simulation):
     pick= min if sim.config.goal=="min" else max
     return pick(sim.history, key=lambda stat: stat.best_fitness)
 
 
 @dataclass
 class RecordedRun:
-    sim: GASimulation
+    sim: Simulation
     run_id: int
     compute_time: float
 
@@ -182,7 +184,7 @@ def run_with_recording(config: GAConfig, db_path: str | Path= DEFAULT_DB_PATH, s
     recorder= SQLiteRecorder(db_path, save_individuals)
     try:
         start= perf_counter()
-        sim= GASimulation(config)
+        sim= create_simulation(config)
         init_time= perf_counter()-start
         run_id= recorder.start_run(sim)
 

@@ -1,7 +1,7 @@
 import streamlit as st
 import pandas as pd
 from src.ui.config_screen import open_config
-from src.ui.constants import FUNCTIONS, SELECTION_METHODS, CROSSOVER_METHODS_REAL, CROSSOVER_METHODS_BINARY, MUTATION_METHODS_BINARY,MUTATION_METHODS_NONBINARY, REPRESENTATION,CHROMOSOME_MODES
+from src.ui.constants import FUNCTIONS, SELECTION_METHODS, CROSSOVER_METHODS_REAL, CROSSOVER_METHODS_BINARY, MUTATION_METHODS_BINARY,MUTATION_METHODS_NONBINARY,ENGINE, REPRESENTATION,CHROMOSOME_MODES
 from .engine_mapping import to_ga_config
 from src.core.storage import run_with_recording, DEFAULT_DB_PATH
 
@@ -11,6 +11,7 @@ def render_main_screen():
     sel= cfg["selection"]
     cx= cfg["crossover"]
     mut=cfg["mutation"]
+    engine=cfg["engine"]
     repres= cfg["representation"]
     ch_mode=cfg["chromosome_mode"]
 
@@ -20,7 +21,8 @@ def render_main_screen():
     st.title("Optymalizator ewolucyjny")
     with st.container(border=True):
         g = "Minimalizacja" if f["goal"]=="min" else "Maksymalizacja"
-        desc_text=(f"**Reprezentacja:** {REPRESENTATION[repres]}  \n")
+        desc_text=(f"**Silnik algorytmu:** {ENGINE[engine]}  \n")
+        desc_text+=(f"**Reprezentacja:** {REPRESENTATION[repres]}  \n")
         if repres== 'binary': desc_text+= (f"**Tryb operacji na chromosomach:** {CHROMOSOME_MODES[ch_mode]}  \n")
         desc_text+=(f"**Funkcja celu:** {FUNCTIONS[f['name']]}  \n"
                     f"&emsp;**Cel:** {g}  \n"
