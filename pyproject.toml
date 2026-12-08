@@ -15,7 +15,8 @@ dependencies= [
     "opfunu",
     "setuptools<81",
     "scipy",
-    "streamlit"
+    "streamlit",
+    "pygad"
 ]
 
 [tool.setuptools.packages.find]
