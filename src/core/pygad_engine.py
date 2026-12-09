@@ -39,8 +39,31 @@ class PyGADSimulation:
         elite=round((conf.elitism_rate or 0)* conf.population)
         self.elite_count=min(elite, conf.population- 1)
         self.history: list[EpochStats] = []
-
+        self.on_epoch: Callable[[EpochStats], None] |None=None
         self.ga= self._create_ga()
+
+
+    @property
+    def epoch(self) -> int:
+        return self.population.generation
+
+    @property
+    def finished(self) -> bool:
+        return self.epoch>= self.config.epochs
+
+    @property
+    def best(self) -> GAIndividual:
+        return selection_select_ordered(self.population, "best", self.config.goal, 1)[0]
+
+
+    def _sync_population(self,solutions:np.ndarray,score_list:np.ndarray,epoch: int):
+        ind_list: list[GAIndividual]=[] 
+        for solution,fit in zip(solutions, score_list):
+            ind=self._to_individual(solution)
+            ind.fitness_score=(-float(fit)if self.config.goal=="min" else float(fit))
+            ind_list.append(ind)
+
+        self.population=GAPopulation(population=ind_list,generation=epoch)
 
 
     def _create_ga(self)-> pygad.GA:
@@ -61,7 +84,8 @@ class PyGADSimulation:
             keep_elitism=self.elite_count,
             keep_parents=0,
             K_tournament=cfg.tournament_size,
-            random_seed=cfg.seed
+            random_seed=cfg.seed,
+            on_generation=self._on_generation
         )
 
 
@@ -83,3 +107,26 @@ class PyGADSimulation:
     def decode(self, ind: GAIndividual)->list[float]:
         return decode_gen(ind,self.config.scope)
 
+
+    def _stats(self)-> EpochStats:
+        return calculate_stats(self.population, self.config.goal,self.decode)
+
+
+    def _on_generation(self,ga_instance: pygad.GA)->None:
+        score_list=ga_instance.last_generation_fitness
+        if score_list is None: raise RuntimeError("Population not scored yet")
+        self._sync_population(ga_instance.population,score_list,ga_instance.generations_completed)
+        epoch_stats=self._stats()
+        self.history.append(epoch_stats)
+        if self.on_epoch is not None: self.on_epoch(epoch_stats)
+
+
+    def run(self, on_epoch: Callable[[EpochStats],None] | None=None)->list[EpochStats]:
+        if self.finished: return self.history
+
+        self.on_epoch=on_epoch
+        try: self.ga.run()
+        finally: self.on_epoch=None
+        # self.ga.run()
+
+        return self.history

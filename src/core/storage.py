@@ -134,10 +134,11 @@ class SQLiteRecorder:
              cfg.chromosome_mode, cfg.crossover_method, cfg.crossover_rate, cfg.mutation_method, cfg.mutation_rate,
              cfg.inversion_rate, cfg.seed, sim.bit_len, sim.elite_count, json.dumps(asdict(cfg))),
         )
-        self.run_id= cur.lastrowid
-        # the initial population (epoch 0) is already evaluated in GASimulation.__init__
+        s_run_id= cur.lastrowid
+        if s_run_id is None: raise RuntimeError("Cant get run id")
+        self.run_id=s_run_id
         self.log_epoch(sim)
-        return self.run_id
+        return s_run_id
 
     def log_epoch(self, sim: Simulation):
         if self.run_id is None: raise RuntimeError("start_run must be called before log_epoch.")
