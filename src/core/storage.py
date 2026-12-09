@@ -79,7 +79,7 @@ CREATE TABLE IF NOT EXISTS individuals(
 -- repeated runs of the same configuration grouped together (config_json is identical when the seed is not set)
 CREATE VIEW IF NOT EXISTS config_summary AS
 SELECT config_json, function, goal, dimensions, population, epochs, selection_method, crossover_method, crossover_rate,
-       mutation_method, mutation_rate, inversion_rate, elitism_rate, chromosome_mode, representation,
+       mutation_method, mutation_rate, inversion_rate, elitism_rate, chromosome_mode, engine,representation,
        COUNT(*) AS runs,
        AVG(best_fitness) AS mean_best,
        CASE goal WHEN 'min' THEN MIN(best_fitness) ELSE MAX(best_fitness) END AS best_of_runs,
@@ -126,11 +126,11 @@ class SQLiteRecorder:
         cfg= sim.config
         cur= self.conn.execute(
             """INSERT INTO runs(started_at, function, goal, dimensions, scope_min, scope_max, precision, population, epochs,
-                selection_method, selection_count, tournament_size, elitism_rate, representation,chromosome_mode, crossover_method,
+                selection_method, selection_count, tournament_size, elitism_rate, engine, representation,chromosome_mode, crossover_method,
                 crossover_rate, mutation_method, mutation_rate, inversion_rate, seed, bit_len, elite_count, config_json)
-               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (_now(), cfg.function, cfg.goal, cfg.dimensions, cfg.scope[0], cfg.scope[1], cfg.precision, cfg.population,
-             cfg.epochs, cfg.selection_method, cfg.selection_count, cfg.tournament_size, cfg.elitism_rate, cfg.representation,
+             cfg.epochs, cfg.selection_method, cfg.selection_count, cfg.tournament_size, cfg.elitism_rate, cfg.engine,cfg.representation,
              cfg.chromosome_mode, cfg.crossover_method, cfg.crossover_rate, cfg.mutation_method, cfg.mutation_rate,
              cfg.inversion_rate, cfg.seed, sim.bit_len, sim.elite_count, json.dumps(asdict(cfg))),
         )
