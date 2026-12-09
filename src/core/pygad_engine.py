@@ -1,7 +1,9 @@
 import pygad
 import random
+import numpy as np
 from collections.abc import Callable
 from .config import GAConfig
+from .encoding.decode import decode_gen
 from .epochstats import EpochStats, calculate_stats
 from .functions import get_function
 from .encoding.binary import calc_bit_len, decode_individual
@@ -61,3 +63,23 @@ class PyGADSimulation:
             K_tournament=cfg.tournament_size,
             random_seed=cfg.seed
         )
+
+
+    def _fit(self, ga_inst, cond, cond_idx)->float:
+        ind= self._to_individual(cond)
+        x=self.decode(ind)
+        x_val= float(self.function(x))
+
+        return -x_val if self.config.goal== "min" else x_val
+
+
+    def _to_individual(self,cond: np.ndarray)-> GAIndividual:
+        if self.config.representation== "binary":
+            return BinaryIndividual(cond.reshape(self.config.dimensions,self.bit_len).tolist(),None)
+
+        return RealIndividual(cond.tolist(),None)
+
+
+    def decode(self, ind: GAIndividual)->list[float]:
+        return decode_gen(ind,self.config.scope)
+

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from statistics import pstdev
 from .encoding.binary import decode_individual, calc_bit_len, generate_binary_population
 from .encoding.real import generate_real_population
+from .encoding.decode import decode_gen
 from .ga_structure import GAIndividual, GAPopulation, BinaryIndividual, RealIndividual
 from .functions import get_function, validate_function
 from .selection import selection_select_parents, selection_select_ordered
@@ -43,12 +44,8 @@ class GISimulation:
     def best(self) -> GAIndividual:
         return selection_select_ordered(self.population, "best", self.config.goal, 1)[0]
 
-    def decode(self, individual: GAIndividual) -> list[float]:
-        if isinstance(individual, BinaryIndividual):
-            return decode_individual(individual,*self.config.scope)
-    
-        return individual.chromosomes.copy() 
-    
+    def decode(self,individual: GAIndividual)->list[float]:
+        return decode_gen(individual,self.config.scope)  
 
     def step(self) -> EpochStats:
         if self.finished: raise RuntimeError("Simulation already finished.")
