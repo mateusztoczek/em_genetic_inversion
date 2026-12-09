@@ -13,7 +13,7 @@ from .config import GAConfig
 from .epochstats import EpochStats, calculate_stats
 
 
-class GASimulation:
+class GISimulation:
     def __init__(self, config: GAConfig):
         self.config= config
         self.rng= random.Random(config.seed)

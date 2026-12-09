@@ -1,4 +1,4 @@
-from src.core.engine import GAConfig
+from src.core.gi_engine import GAConfig
 
 
 def selected_count(percent: int, population: int) -> int:
