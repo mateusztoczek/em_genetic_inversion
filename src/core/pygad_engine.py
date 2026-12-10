@@ -34,6 +34,8 @@ class PyGADSimulation:
         self.rng=random.Random(conf.seed)
 
         self.function=get_function(conf.function,conf.dimensions)
+        if conf.representation=="binary": self.bit_len=calc_bit_len(*conf.scope,conf.precision)
+        else: self.bit_len= None
         self.bit_len = calc_bit_len(*conf.scope,conf.precision)
 
         elite=round((conf.elitism_rate or 0)* conf.population)
@@ -41,6 +43,9 @@ class PyGADSimulation:
         self.history: list[EpochStats] = []
         self.on_epoch: Callable[[EpochStats], None] |None=None
         self.ga= self._create_ga()
+        init_fit=self.ga.cal_pop_fitness()
+        self._sync_population(self.ga.population,init_fit,epoch=0)
+        self.history: list[EpochStats]=[self._stats()]
 
 
     @property
@@ -69,13 +74,29 @@ class PyGADSimulation:
     def _create_ga(self)-> pygad.GA:
         cfg = self.config
 
+        if cfg.representation=="binary":
+            assert self.bit_len is not None
+            n_genes=self.bit_len*cfg.dimensions
+            g_type=int
+            g_space=[0,1]
+            l=0
+            h=2
+        else:
+            n_genes=cfg.dimensions
+            g_type=float
+            g_space={"low":cfg.scope[0],"high":cfg.scope[1]}
+            l,h=cfg.scope
+
         return pygad.GA(
             num_generations=cfg.epochs,
             sol_per_pop=cfg.population,
             num_parents_mating=(cfg.selection_count or cfg.population-self.elite_count),
-            num_genes=self.bit_len * cfg.dimensions,
+            num_genes=n_genes,
             fitness_func=self._fit,
-            gene_type=int,gene_space=[0, 1],init_range_low=0,init_range_high=2,
+            gene_type=g_type,
+            gene_space=g_space,
+            init_range_low=l, # pyright: ignore[reportArgumentType]
+            init_range_high=h, # pyright: ignore[reportArgumentType]
             parent_selection_type=GA_TO_GAD_SELECTION[cfg.selection_method],
             crossover_type=GA_TO_GAD_CROSSOVER[cfg.crossover_method],
             mutation_type=GA_TO_GAD_MUTATION[cfg.mutation_method],
@@ -99,6 +120,7 @@ class PyGADSimulation:
 
     def _to_individual(self,cond: np.ndarray)-> GAIndividual:
         if self.config.representation== "binary":
+            if self.bit_len is None: raise RuntimeError("No binary chromosome lenght set")
             return BinaryIndividual(cond.reshape(self.config.dimensions,self.bit_len).tolist(),None)
 
         return RealIndividual(cond.tolist(),None)
