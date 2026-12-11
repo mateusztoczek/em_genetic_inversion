@@ -42,6 +42,8 @@ class GAConfig:
             raise ValueError("Tournament size must be between 3 and population size.")
         if self.elitism_rate is not None and not 0<= self.elitism_rate< 1:
             raise ValueError("Elitism rate must be in [0, 1).")
+        if self.engine not in ("classic", "pygad"):
+            raise ValueError(f"Unknown engine: {self.engine}")
         if self.representation not in ("binary", "real"): raise ValueError("Unknown representation")                
         if self.chromosome_mode not in ("separate", "combined"): raise ValueError("Unknown operation mode")
         if self.crossover_alpha<0 or self.crossover_beta<0: raise ValueError("Alpha and beta cant be negative")

@@ -9,6 +9,7 @@ from .functions import get_function
 from .encoding.binary import calc_bit_len, decode_individual
 from .ga_structure import GAIndividual,GAPopulation,BinaryIndividual,RealIndividual
 from .selection import selection_select_ordered
+from .pygad_operators import make_real_crossover_func, make_real_mutation_func
 
 GA_TO_GAD_SELECTION = {
     "natural":"random",
@@ -34,9 +35,10 @@ class PyGADSimulation:
         self.rng=random.Random(conf.seed)
 
         self.function=get_function(conf.function,conf.dimensions)
-        if conf.representation=="binary": self.bit_len=calc_bit_len(*conf.scope,conf.precision)
-        else: self.bit_len= None
-        self.bit_len = calc_bit_len(*conf.scope,conf.precision)
+        if conf.representation == "binary":
+            self.bit_len = calc_bit_len(*conf.scope, conf.precision)
+        else:
+            self.bit_len = None
 
         elite=round((conf.elitism_rate or 0)* conf.population)
         self.elite_count=min(elite, conf.population- 1)
@@ -87,27 +89,59 @@ class PyGADSimulation:
             g_space={"low":cfg.scope[0],"high":cfg.scope[1]}
             l,h=cfg.scope
 
-        return pygad.GA(
-            num_generations=cfg.epochs,
-            sol_per_pop=cfg.population,
-            num_parents_mating=(cfg.selection_count or cfg.population-self.elite_count),
-            num_genes=n_genes,
-            fitness_func=self._fit,
-            gene_type=g_type,
-            gene_space=g_space,
-            init_range_low=l, # pyright: ignore[reportArgumentType]
-            init_range_high=h, # pyright: ignore[reportArgumentType]
-            parent_selection_type=GA_TO_GAD_SELECTION[cfg.selection_method],
-            crossover_type=GA_TO_GAD_CROSSOVER[cfg.crossover_method],
-            mutation_type=GA_TO_GAD_MUTATION[cfg.mutation_method],
-            crossover_probability=cfg.crossover_rate,
-            mutation_probability=cfg.mutation_rate,
-            keep_elitism=self.elite_count,
-            keep_parents=0,
-            K_tournament=cfg.tournament_size,
-            random_seed=cfg.seed,
-            on_generation=self._on_generation
-        )
+        ga_kwargs: dict = {
+            "num_generations": cfg.epochs,
+            "sol_per_pop": cfg.population,
+            "num_parents_mating": (
+                cfg.selection_count or cfg.population - self.elite_count
+            ),
+            "num_genes": n_genes,
+            "fitness_func": self._fit,
+            "gene_type": g_type,
+            "gene_space": g_space,
+            "init_range_low": l,
+            "init_range_high": h,
+            "crossover_probability": cfg.crossover_rate,
+            "mutation_probability": cfg.mutation_rate,
+            "keep_elitism": self.elite_count,
+            "keep_parents": 0,
+            "K_tournament": cfg.tournament_size,
+            "random_seed": cfg.seed,
+            "on_generation": self._on_generation,
+        }
+
+        if cfg.representation == "binary":
+            if cfg.selection_method not in GA_TO_GAD_SELECTION:
+                raise ValueError(
+                    f"PyGAD supports selection: {', '.join(GA_TO_GAD_SELECTION)}"
+                )
+            if cfg.crossover_method not in GA_TO_GAD_CROSSOVER:
+                raise ValueError(
+                    f"PyGAD binary crossover: {', '.join(GA_TO_GAD_CROSSOVER)}"
+                )
+            if cfg.mutation_method not in GA_TO_GAD_MUTATION:
+                raise ValueError(
+                    f"PyGAD binary mutation: {', '.join(GA_TO_GAD_MUTATION)}"
+                )
+            ga_kwargs["parent_selection_type"] = GA_TO_GAD_SELECTION[
+                cfg.selection_method
+            ]
+            ga_kwargs["crossover_type"] = GA_TO_GAD_CROSSOVER[cfg.crossover_method]
+            ga_kwargs["mutation_type"] = GA_TO_GAD_MUTATION[cfg.mutation_method]
+        else:
+            if cfg.selection_method not in GA_TO_GAD_SELECTION:
+                raise ValueError(
+                    f"PyGAD supports selection: {', '.join(GA_TO_GAD_SELECTION)}"
+                )
+            ga_kwargs["parent_selection_type"] = GA_TO_GAD_SELECTION[
+                cfg.selection_method
+            ]
+            ga_kwargs["crossover_type"] = make_real_crossover_func(
+                cfg, self.function, cfg.goal, self.rng
+            )
+            ga_kwargs["mutation_type"] = make_real_mutation_func(cfg, self.rng)
+
+        return pygad.GA(**ga_kwargs)  # pyright: ignore[reportArgumentType]
 
 
     def _fit(self, ga_inst, cond, cond_idx)->float:

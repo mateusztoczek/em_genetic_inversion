@@ -1,7 +1,12 @@
 import streamlit as st
 import pandas as pd
 from src.ui.config_screen import open_config
-from src.ui.constants import FUNCTIONS, SELECTION_METHODS, CROSSOVER_METHODS_REAL, CROSSOVER_METHODS_BINARY, MUTATION_METHODS_BINARY,MUTATION_METHODS_NONBINARY,ENGINE, REPRESENTATION,CHROMOSOME_MODES
+from src.ui.constants import (
+    FUNCTIONS, SELECTION_METHODS, SELECTION_METHODS_PYGAD,
+    CROSSOVER_METHODS_REAL, CROSSOVER_METHODS_BINARY, CROSSOVER_METHODS_PYGAD_BINARY,
+    MUTATION_METHODS_BINARY, MUTATION_METHODS_NONBINARY, MUTATION_METHODS_PYGAD_BINARY,
+    ENGINE, REPRESENTATION, CHROMOSOME_MODES,
+)
 from .engine_mapping import to_ga_config
 from src.core.storage import run_with_recording, DEFAULT_DB_PATH
 
@@ -15,8 +20,14 @@ def render_main_screen():
     repres= cfg["representation"]
     ch_mode=cfg["chromosome_mode"]
 
-    cx_poll= CROSSOVER_METHODS_BINARY if repres=='binary' else CROSSOVER_METHODS_REAL
-    mut_poll=MUTATION_METHODS_BINARY if repres=='binary' else MUTATION_METHODS_NONBINARY
+    if engine == "pygad" and repres == "binary":
+        cx_poll = CROSSOVER_METHODS_PYGAD_BINARY
+        mut_poll = MUTATION_METHODS_PYGAD_BINARY
+        sel_poll = SELECTION_METHODS_PYGAD
+    else:
+        cx_poll = CROSSOVER_METHODS_BINARY if repres == "binary" else CROSSOVER_METHODS_REAL
+        mut_poll = MUTATION_METHODS_BINARY if repres == "binary" else MUTATION_METHODS_NONBINARY
+        sel_poll = SELECTION_METHODS
 
     st.title("Optymalizator ewolucyjny")
     with st.container(border=True):
@@ -34,7 +45,7 @@ def render_main_screen():
         desc_text+=(
             f"**Liczba epok:** {cfg['epochs']}  \n"
             f"**Populacja:** {cfg['population']}  \n"
-            f"**Selekcja:** {SELECTION_METHODS[sel['method']]}"
+            f"**Selekcja:** {sel_poll[sel['method']]}"
             +(f" (rozmiar turnieju {sel['tournament_size']})" if sel["method"] == "tournament" else "")
             +(f" ({sel[sel['method']+'_percent']}%)" if sel["method"] in ("best", "worst") else "")
             +f"  \n**Krzyżowanie:** {cx_poll[cx['method']]} | p={cx['probability']}  \n")

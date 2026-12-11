@@ -5,6 +5,7 @@ from src.ui.engine_mapping import selected_count, to_ga_config
 from src.ui.constants import (
     FUNCTIONS, DEFAULT_FUNCTION_CONFIG, CEC_DIMS, SELECTION_METHODS, REPRESENTATION, ENGINE, CROSSOVER_METHODS_BINARY, CROSSOVER_METHODS_REAL,
     MUTATION_METHODS_BINARY, MUTATION_METHODS_NONBINARY, CHROMOSOME_MODES,
+    MUTATION_METHODS_PYGAD_BINARY, CROSSOVER_METHODS_PYGAD_BINARY, SELECTION_METHODS_PYGAD,
 )
 
 
@@ -89,7 +90,8 @@ def build_config() -> dict:
         "elitism":{
             "enabled":s.get("w_elitism",old["elitism"]["enabled"]),
             "rate":s.get("w_elitism_percent",round(old["elitism"]["rate"]*100))/100
-        }        
+        },
+        "engine": s.get("w_engine", old.get("engine", "classic")),
     }
 
 
@@ -121,10 +123,10 @@ def render_function_section(cfg: dict):
     seed("w_engine", cfg.get("engine","classic"))
     seed("w_representation", cfg.get("representation","binary"))
 
-    # engine= st.selectbox("Silnik algorytmu",list(ENGINE),format_func=ENGINE.get,key="w_engine")
+    engine = st.selectbox("Silnik algorytmu", list(ENGINE), format_func=ENGINE.get, key="w_engine")
     representation = st.selectbox("Reprezentacja chromosomu",list(REPRESENTATION),format_func=REPRESENTATION.get,key="w_representation")
 
-    if representation == "binary":
+    if representation == "binary" and engine == "classic":
         seed("w_chromosome_mode", cfg.get("chromosome_mode", "separate"))
         st.selectbox("Tryb operacji na chromosomach",list(CHROMOSOME_MODES),format_func=CHROMOSOME_MODES.get,key="w_chromosome_mode")
 
@@ -168,7 +170,13 @@ def render_selection_section(cfg: dict):
     st.subheader("Selekcja")
 
     seed("w_sel_method", sel["method"])
-    method= st.selectbox("Metoda selekcji", list(SELECTION_METHODS), format_func=SELECTION_METHODS.get, key="w_sel_method")
+    engine = st.session_state.get("w_engine", cfg.get("engine", "classic"))
+    sel_methods = SELECTION_METHODS_PYGAD if engine == "pygad" else SELECTION_METHODS
+    if st.session_state["w_sel_method"] not in sel_methods:
+        st.session_state["w_sel_method"] = next(iter(sel_methods))
+    method = st.selectbox(
+        "Metoda selekcji", list(sel_methods), format_func=sel_methods.get, key="w_sel_method"
+    )
 
     if method in ("best", "worst"):
         key= f"w_{method}_percent"
@@ -186,8 +194,14 @@ def render_selection_section(cfg: dict):
 def render_crossover_section(cfg: dict):
     cx= cfg["crossover"]
     st.subheader("Krzyżowanie")
-    repres=st.session_state.get("w_representation", cfg.get("representation", "binary"))
-    methds=(CROSSOVER_METHODS_BINARY if repres=='binary' else CROSSOVER_METHODS_REAL)
+    repres = st.session_state.get("w_representation", cfg.get("representation", "binary"))
+    engine = st.session_state.get("w_engine", cfg.get("engine", "classic"))
+    if engine == "pygad" and repres == "binary":
+        methds = CROSSOVER_METHODS_PYGAD_BINARY
+    elif repres == "binary":
+        methds = CROSSOVER_METHODS_BINARY
+    else:
+        methds = CROSSOVER_METHODS_REAL
     seed("w_cx_method", cx["method"])
     seed("w_cx_probability", cx["probability"])
     if st.session_state["w_cx_method"] not in methds: st.session_state["w_cx_method"] = next(iter(methds))
@@ -206,8 +220,14 @@ def render_operators_section(cfg: dict):
     elitism= cfg["elitism"]
     mutation= cfg["mutation"]
     inversion= cfg["inversion"]
-    repres=st.session_state.get("w_representation", cfg.get("representation", "binary"))
-    methds=(MUTATION_METHODS_BINARY if repres=='binary' else MUTATION_METHODS_NONBINARY)
+    repres = st.session_state.get("w_representation", cfg.get("representation", "binary"))
+    engine = st.session_state.get("w_engine", cfg.get("engine", "classic"))
+    if engine == "pygad" and repres == "binary":
+        methds = MUTATION_METHODS_PYGAD_BINARY
+    elif repres == "binary":
+        methds = MUTATION_METHODS_BINARY
+    else:
+        methds = MUTATION_METHODS_NONBINARY
 
     st.subheader("Mutacja")
     seed("w_mutation_method", mutation["method"])
@@ -221,7 +241,7 @@ def render_operators_section(cfg: dict):
         seed("w_mutation_sigma", mutation.get("sigma", 1.0))
         st.number_input("Sigma",min_value=0.01,step=0.1,key="w_mutation_sigma")
 
-    if repres=='binary':
+    if repres == "binary" and engine == "classic":
         st.subheader("Inwersja")
         seed("w_inversion", inversion["enabled"])
         seed("w_inversion_probability", inversion["probability"])

@@ -78,6 +78,23 @@ MUTATION_METHODS_BINARY={
     "boundary": "Brzegowa"
 }
 
+MUTATION_METHODS_PYGAD_BINARY={
+    "random": "Losowa",
+    "swap": "Zamiana indeksów",
+}
+
+CROSSOVER_METHODS_PYGAD_BINARY={
+    "one_point": "Jednopunktowe",
+    "two_point": "Dwupunktowe",
+    "uniform": "Jednorodne",
+}
+
+SELECTION_METHODS_PYGAD={
+    "natural": "Naturalna (losowa)",
+    "tournament": "Turniejowa",
+    "roulette": "Ruletkowa",
+}
+
 MUTATION_METHODS_NONBINARY={
     "uniform": "Równoramienna",
     "swap": "Zamiana indeksów",
