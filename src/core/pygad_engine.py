@@ -9,7 +9,7 @@ from .functions import get_function
 from .encoding.binary import calc_bit_len, decode_individual
 from .ga_structure import GAIndividual,GAPopulation,BinaryIndividual,RealIndividual
 from .selection import selection_select_ordered
-from .pygad_operators import make_real_crossover_func, make_real_mutation_func
+from .pygad_operations_callback import make_real_crossover_func, make_real_mutation_func
 
 GA_TO_GAD_SELECTION = {
     "natural":"random",
